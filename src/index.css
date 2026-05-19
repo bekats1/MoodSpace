@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .konvajs-content {
+    background: transparent !important;
+  }
+
+  .konvajs-content canvas {
+    background: transparent !important;
+  }
+}
+
+@layer utilities {
+  @keyframes action-bar-slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(100% + 1rem));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes action-bar-slide-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(calc(100% + 1rem));
+    }
+  }
+
+  .action-bar-enter {
+    animation: action-bar-slide-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .action-bar-exit {
+    animation: action-bar-slide-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  @keyframes lightbox-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes lightbox-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes lightbox-image-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes lightbox-image-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  .lightbox-enter {
+    animation: lightbox-fade-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .lightbox-exit {
+    animation: lightbox-fade-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .lightbox-image-enter {
+    animation: lightbox-image-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .lightbox-image-exit {
+    animation: lightbox-image-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  @keyframes lightbox-swatch-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .lightbox-swatch-enter {
+    animation: lightbox-swatch-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
