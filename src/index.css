@@ -142,4 +142,17 @@
   .lightbox-swatch-enter {
     animation: lightbox-swatch-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+
+  @keyframes text-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .shimmer-text {
+    animation: text-shimmer 2.1s linear infinite;
+  }
 }

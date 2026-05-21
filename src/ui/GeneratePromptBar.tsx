@@ -6,6 +6,7 @@ import { getImageDimensions } from '../lib/image'
 import { extractPrimaryColors } from '../lib/colorExtract'
 import { computePalettePlacement, createPaletteItem } from '../lib/colorPalette'
 import { computeGenerationPlacement, getPlaceholderSize } from '../lib/placement'
+import { ArrowUp } from 'lucide-react'
 import { ColorExtractIcon, GenerateIcon, GridIcon, TrashIcon } from '../icons'
 import { useBoardStore } from '../store/boardStore'
 import { glassShell } from './overlay/GlassPanel'
@@ -18,17 +19,7 @@ type Props = {
 }
 
 function SendIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-      <path
-        d="M7 2.5v9M7 2.5 3.5 6.5M7 2.5l3.5 4"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
+  return <ArrowUp width={14} height={14} aria-hidden strokeWidth={1.75} />
 }
 
 const tooltipClass =
@@ -57,7 +48,7 @@ const actionBarEase = 'cubic-bezier(0.22, 1, 0.36, 1)'
 function CollapsibleActionSlot({ show, children }: { show: boolean; children: ReactNode }) {
   return (
     <span
-      className="inline-grid overflow-hidden transition-[max-width,opacity,margin] duration-300 motion-reduce:transition-none"
+      className="inline-grid overflow-visible transition-[max-width,opacity,margin] duration-300 motion-reduce:transition-none"
       style={{
         maxWidth: show ? '3.25rem' : 0,
         opacity: show ? 1 : 0,
@@ -111,9 +102,11 @@ export function GeneratePromptBar({ canvasWidth, canvasHeight }: Props) {
   const configured = isGeminiConfigured()
   const canSubmit = configured && prompt.trim().length > 0 && !loading
   const hasSelection = selectedIds.length > 0
+  const shouldShowBar = !!board
+  const showComposer = chatOpen || !hasSelection
 
   useEffect(() => {
-    if (hasSelection) {
+    if (shouldShowBar) {
       setExiting(false)
       setMounted(true)
       return
@@ -128,7 +121,7 @@ export function GeneratePromptBar({ canvasWidth, canvasHeight }: Props) {
       setExiting(false)
     }, 280)
     return () => window.clearTimeout(timer)
-  }, [hasSelection, mounted])
+  }, [mounted, shouldShowBar])
 
   useEffect(() => {
     if (chatOpen && textareaRef.current) {
@@ -236,7 +229,7 @@ export function GeneratePromptBar({ canvasWidth, canvasHeight }: Props) {
         className={`pointer-events-auto w-full max-w-[420px] ${exiting ? 'action-bar-exit' : 'action-bar-enter'}`}
         onKeyDown={onKeyDown}
       >
-        {chatOpen ? (
+        {showComposer ? (
           <>
             {!configured && (
               <p className="mb-2 text-center text-xs text-neutral-500 dark:text-neutral-400">
@@ -247,7 +240,9 @@ export function GeneratePromptBar({ canvasWidth, canvasHeight }: Props) {
               </p>
             )}
 
-            <div className={`w-full flex flex-col gap-3 p-3 ${glassShell}`}>
+            <div
+              className={`w-full flex flex-col gap-3 p-3 shadow-[0_18px_45px_-24px_rgba(15,23,42,0.55)] dark:shadow-[0_18px_45px_-24px_rgba(0,0,0,0.9)] ${glassShell}`}
+            >
               {selectedItems.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {selectedItems.map((item) => {
@@ -325,15 +320,23 @@ export function GeneratePromptBar({ canvasWidth, canvasHeight }: Props) {
               <p className="mb-2 text-center text-xs text-red-600 dark:text-red-400">{error}</p>
             )}
             <div className="flex items-center justify-center gap-3">
-            <div className={`flex items-center gap-1 overflow-visible p-1 ${glassShell}`}>
+            <div
+              className={`flex items-center gap-1 overflow-visible p-1 shadow-[0_18px_45px_-24px_rgba(15,23,42,0.55)] dark:shadow-[0_18px_45px_-24px_rgba(0,0,0,0.9)] ${glassShell}`}
+            >
               <CollapsibleActionSlot show={showGridAction}>
-                <ActionBarButton label="Grid" onClick={() => alignSelectedToGrid()} className={actionBtn}>
+                <ActionBarButton
+                  label="Grid"
+                  title="Align selection to grid"
+                  onClick={() => alignSelectedToGrid()}
+                  className={actionBtn}
+                >
                   <GridIcon />
                 </ActionBarButton>
               </CollapsibleActionSlot>
               <CollapsibleActionSlot show={showPaletteAction}>
                 <ActionBarButton
                   label="Palette"
+                  title="Extract color palette"
                   onClick={() => void handleExtractColors()}
                   disabled={extracting}
                   className={actionBtn}
@@ -353,7 +356,7 @@ export function GeneratePromptBar({ canvasWidth, canvasHeight }: Props) {
             <button
               type="button"
               onClick={() => setChatOpen(true)}
-              className="rounded-2xl bg-white p-1 text-black transition-opacity hover:opacity-90"
+              className="rounded-2xl bg-black p-1 text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-black"
               title="Generate with AI"
               aria-label="Generate with AI"
             >

@@ -1,6 +1,10 @@
 export type ImageItem = {
   id: string
   src: string
+  isGif?: boolean
+  isVideo?: boolean
+  videoUrl?: string
+  videoEmbedUrl?: string
   x: number
   y: number
   width: number

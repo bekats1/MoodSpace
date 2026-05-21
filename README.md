@@ -1,4 +1,4 @@
-# Moodspace
+# MoodSpace
 
 A local-first moodboard web app. Arrange images freely on an infinite canvas — no account, no server. Everything saves in your browser.
 

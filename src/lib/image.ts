@@ -1,5 +1,17 @@
 const DEFAULT_SIZE = 280
 
+export function isGifUrl(url: string): boolean {
+  return /\.gif($|[?#])/i.test(url.trim())
+}
+
+export function isGifDataUrl(src: string): boolean {
+  return /^data:image\/gif[;,]/i.test(src)
+}
+
+export function isGifFile(file: File): boolean {
+  return file.type === 'image/gif' || /\.gif$/i.test(file.name)
+}
+
 export function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -47,12 +59,13 @@ export async function loadUrlImage(url: string): Promise<{
   width: number
   height: number
   exportBlocked: boolean
+  isGif: boolean
 }> {
   const trimmed = url.trim()
   if (!trimmed) throw new Error('URL is required')
 
   const dims = await getImageDimensions(trimmed, 'anonymous')
-  return { src: trimmed, ...dims }
+  return { src: trimmed, ...dims, isGif: isGifUrl(trimmed) || isGifDataUrl(trimmed) }
 }
 
 export function estimateStorageBytes(boards: { items: { src: string }[] }[]): number {

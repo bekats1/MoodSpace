@@ -4,7 +4,7 @@ import { loadUrlImage } from '../lib/image'
 type Props = {
   open: boolean
   onClose: () => void
-  onImport: (src: string, exportBlocked: boolean) => void
+  onImport: (src: string, exportBlocked: boolean, isGif: boolean) => void
 }
 
 export function UrlImportModal({ open, onClose, onImport }: Props) {
@@ -20,7 +20,7 @@ export function UrlImportModal({ open, onClose, onImport }: Props) {
     setLoading(true)
     try {
       const result = await loadUrlImage(url)
-      onImport(result.src, result.exportBlocked)
+      onImport(result.src, result.exportBlocked, result.isGif)
       setUrl('')
       onClose()
     } catch {

@@ -1,1 +1,1 @@
-export { ColorExtractIcon, GridIcon, TrashIcon, GenerateIcon, iconAssets } from './Icon'
+export { ColorExtractIcon, GridIcon, TrashIcon, GenerateIcon } from './Icon'

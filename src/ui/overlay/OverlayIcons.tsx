@@ -1,3 +1,5 @@
+import { Settings } from 'lucide-react'
+
 export function SpaceIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
@@ -24,19 +26,5 @@ export function ChevronDownIcon() {
 }
 
 export function SettingsIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
-      <path
-        d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M10 2.5v1.5M10 16v1.5M3.4 3.4l1.1 1.1M15.5 15.5l1.1 1.1M2.5 10h1.5M16 10h1.5M3.4 16.6l1.1-1.1M15.5 4.5l1.1-1.1"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
+  return <Settings width={20} height={20} aria-hidden strokeWidth={1.75} />
 }

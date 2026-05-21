@@ -3,7 +3,7 @@ import { Group, Layer, Rect, Stage } from 'react-konva'
 import type Konva from 'konva'
 import { GRID_GAP } from '../lib/grid'
 import type { ImageItem } from '../types'
-import { fileToDataUrl, getImageDimensions } from '../lib/image'
+import { fileToDataUrl, getImageDimensions, isGifDataUrl, isGifFile } from '../lib/image'
 import { useBoardStore } from '../store/boardStore'
 import { useGridStore } from '../store/gridStore'
 import { useThemeStore } from '../store/themeStore'
@@ -16,6 +16,8 @@ import {
   type LightboxRect,
 } from '../lib/lightboxRect'
 import { ImageLightbox } from '../ui/ImageLightbox'
+import { VideoLightbox } from '../ui/VideoLightbox'
+import { parseYouTubeVideo } from '../lib/video'
 import { ImageNode } from './ImageNode'
 
 /** Lower = slower zoom. ~3.5% per typical mouse wheel tick (deltaY ≈ 100). */
@@ -73,6 +75,11 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
     colors?: string[]
     colorsLoading?: boolean
     paletteOrigin?: LightboxRect
+  } | null>(null)
+  const [videoLightbox, setVideoLightbox] = useState<{
+    sessionId: number
+    itemId: string
+    embedUrl: string
   } | null>(null)
   const lightboxSessionRef = useRef(0)
   const panStart = useRef({ x: 0, y: 0, vx: 0, vy: 0 })
@@ -146,10 +153,17 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
   )
 
   const addImageAt = useCallback(
-    async (src: string, worldX: number, worldY: number, exportBlocked = false) => {
+    async (
+      src: string,
+      worldX: number,
+      worldY: number,
+      exportBlocked = false,
+      isGif = false,
+    ) => {
       const dims = await getImageDimensions(src)
       addItem({
         src,
+        isGif,
         x: worldX - dims.width / 2,
         y: worldY - dims.height / 2,
         width: dims.width,
@@ -170,7 +184,13 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
       for (const file of Array.from(files)) {
         if (!file.type.startsWith('image/')) continue
         const dataUrl = await fileToDataUrl(file)
-        await addImageAt(dataUrl, world.x + offset, world.y + offset)
+        await addImageAt(
+          dataUrl,
+          world.x + offset,
+          world.y + offset,
+          false,
+          isGifFile(file) || isGifDataUrl(dataUrl),
+        )
         offset += 24
       }
     },
@@ -204,7 +224,8 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const items = e.clipboardData?.items
       if (!items) return
-      for (const item of items) {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
         if (item.type.startsWith('image/')) {
           e.preventDefault()
           const file = item.getAsFile()
@@ -213,14 +234,36 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
           const centerY = height / 2
           const world = screenToWorld(centerX, centerY)
           const dataUrl = await fileToDataUrl(file)
-          await addImageAt(dataUrl, world.x, world.y)
+          await addImageAt(dataUrl, world.x, world.y, false, isGifFile(file) || isGifDataUrl(dataUrl))
           break
         }
       }
+
+      const text = e.clipboardData?.getData('text/plain')?.trim()
+      if (!text) return
+
+      const youtube = parseYouTubeVideo(text)
+      if (!youtube) return
+
+      e.preventDefault()
+      const centerX = width / 2
+      const centerY = height / 2
+      const world = screenToWorld(centerX, centerY)
+      addItem({
+        src: youtube.thumbnailUrl,
+        isVideo: true,
+        videoUrl: youtube.url,
+        videoEmbedUrl: youtube.embedUrl,
+        x: world.x - 160,
+        y: world.y - 90,
+        width: 320,
+        height: 180,
+        rotation: 0,
+      })
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [addImageAt, screenToWorld, width, height])
+  }, [addImageAt, addItem, screenToWorld, width, height])
 
   const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault()
@@ -397,9 +440,8 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
       {sortedItems.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="text-center">
-            <p className="text-lg font-medium text-neutral-500 dark:text-neutral-400">Your canvas is empty</p>
-            <p className="mt-2 text-sm text-neutral-400 dark:text-neutral-500">
-              Drop images here, paste from clipboard, or use the toolbar
+            <p className="text-lg font-regular text-transparent bg-gradient-to-r from-neutral-500 via-neutral-900 to-neutral-500 bg-[length:200%_100%] bg-clip-text shimmer-text dark:from-neutral-500 dark:via-neutral-100 dark:to-neutral-500">
+              Generate or drop something in...
             </p>
           </div>
         </div>
@@ -449,7 +491,14 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
                 }
                 onOpenFullscreen={
                   item.src && !item.pending && !item.colorPalette
-                    ? (origin) => openImageLightbox(item, origin)
+                    ? (origin) => {
+                        if (item.isVideo && item.videoEmbedUrl) {
+                          const sessionId = ++lightboxSessionRef.current
+                          setVideoLightbox({ sessionId, itemId: item.id, embedUrl: item.videoEmbedUrl })
+                          return
+                        }
+                        openImageLightbox(item, origin)
+                      }
                     : undefined
                 }
               />
@@ -488,6 +537,16 @@ export function BoardCanvas({ width, height, stageRef: externalStageRef }: Props
           onClose={() => {
             const sessionId = lightbox.sessionId
             setLightbox((prev) => (prev?.sessionId === sessionId ? null : prev))
+          }}
+        />
+      )}
+      {videoLightbox && (
+        <VideoLightbox
+          key={videoLightbox.sessionId}
+          embedUrl={videoLightbox.embedUrl}
+          onClose={() => {
+            const sessionId = videoLightbox.sessionId
+            setVideoLightbox((prev) => (prev?.sessionId === sessionId ? null : prev))
           }}
         />
       )}

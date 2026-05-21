@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Copy, Pencil, Trash2 } from 'lucide-react'
 import { useBoardStore } from '../../store/boardStore'
 import { glassShell } from './GlassPanel'
 import { ChevronDownIcon, SpaceIcon } from './OverlayIcons'
@@ -38,10 +39,14 @@ export function SpaceSelector() {
 
   const triggerClass =
     'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-black/[0.06] dark:text-white dark:hover:bg-white/[0.06]'
+  const itemActionBtn =
+    'inline-flex size-6 items-center justify-center rounded-md text-neutral-500 opacity-0 transition hover:bg-black/[0.06] hover:text-black group-hover/item:opacity-100 focus-visible:opacity-100 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white'
 
   return (
     <div ref={rootRef} className="relative">
-      <div className={`${glassShell} p-1`}>
+      <div
+        className={`${glassShell} p-1 shadow-[0_18px_45px_-24px_rgba(15,23,42,0.55)] dark:shadow-[0_18px_45px_-24px_rgba(0,0,0,0.9)]`}
+      >
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -64,7 +69,7 @@ export function SpaceSelector() {
             {boards.map((b) => {
               const isActive = b.id === activeBoardId
               return (
-                <div key={b.id} className="group">
+                <div key={b.id} className="group/item">
                   {editingId === b.id ? (
                     <input
                       value={editName}
@@ -78,53 +83,68 @@ export function SpaceSelector() {
                       autoFocus
                     />
                   ) : (
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      onClick={() => {
-                        setActiveBoard(b.id)
-                        setOpen(false)
-                      }}
-                      onDoubleClick={() => {
-                        setEditName(b.name)
-                        setEditingId(b.id)
-                      }}
-                      className={`mb-0.5 flex w-full items-center rounded-xl px-3 py-2 text-left text-sm ${
-                        isActive
-                          ? 'bg-black/[0.08] font-medium text-black dark:bg-white/[0.12] dark:text-white'
-                          : 'text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.06]'
+                    <div
+                      className={`mb-0.5 flex items-center gap-1 rounded-xl pr-1 ${
+                        isActive ? 'bg-black/[0.08] dark:bg-white/[0.12]' : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                       }`}
                     >
-                      <span className="truncate">{b.name}</span>
-                    </button>
-                  )}
-                  {editingId !== b.id && (
-                    <div className="mb-1 flex gap-1 px-2 opacity-0 transition-opacity group-hover:opacity-100">
                       <button
                         type="button"
+                        role="option"
+                        aria-selected={isActive}
                         onClick={() => {
+                          setActiveBoard(b.id)
+                          setOpen(false)
+                        }}
+                        onDoubleClick={() => {
                           setEditName(b.name)
                           setEditingId(b.id)
                         }}
-                        className="rounded px-1.5 py-0.5 text-[10px] text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white"
+                        className={`flex-1 rounded-l-xl px-3 py-2 text-left text-sm ${
+                          isActive
+                            ? 'font-medium text-black dark:text-white'
+                            : 'text-neutral-600 dark:text-neutral-300'
+                        }`}
                       >
-                        Rename
+                        <span className="truncate">{b.name}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => duplicateBoard(b.id)}
-                        className="rounded px-1.5 py-0.5 text-[10px] text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setEditName(b.name)
+                          setEditingId(b.id)
+                        }}
+                        className={itemActionBtn}
+                        aria-label="Rename board"
+                        title="Rename"
                       >
-                        Copy
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          duplicateBoard(b.id)
+                        }}
+                        className={itemActionBtn}
+                        aria-label="Copy board"
+                        title="Copy"
+                      >
+                        <Copy size={14} />
                       </button>
                       {boards.length > 1 && (
                         <button
                           type="button"
-                          onClick={() => deleteBoard(b.id)}
-                          className="rounded px-1.5 py-0.5 text-[10px] text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            deleteBoard(b.id)
+                          }}
+                          className={itemActionBtn}
+                          aria-label="Delete board"
+                          title="Delete"
                         >
-                          Delete
+                          <Trash2 size={14} />
                         </button>
                       )}
                     </div>

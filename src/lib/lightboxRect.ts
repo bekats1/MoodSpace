@@ -23,7 +23,7 @@ export function getNodeScreenRect(node: Konva.Node): LightboxRect | null {
   }
 }
 
-const SWATCH_SIZE = 56
+const SWATCH_SIZE = 128
 const SWATCH_GAP = 20
 const PALETTE_IMAGE_GAP = 40
 

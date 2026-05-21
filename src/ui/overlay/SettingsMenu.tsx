@@ -1,38 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
-import { estimateStorageBytes, fileToDataUrl, formatBytes, getImageDimensions } from '../../lib/image'
+import { Plus } from 'lucide-react'
+import {
+  fileToDataUrl,
+  getImageDimensions,
+  isGifDataUrl,
+  isGifFile,
+} from '../../lib/image'
 import { useBoardStore } from '../../store/boardStore'
-import { useGridStore } from '../../store/gridStore'
 import { useThemeStore } from '../../store/themeStore'
 import { glassShell } from './GlassPanel'
 import { SettingsIcon } from './OverlayIcons'
 
 type Props = {
-  onUrlImport: () => void
-  onExport: () => void
   canvasWidth: number
   canvasHeight: number
 }
 
-export function SettingsMenu({ onUrlImport, onExport, canvasWidth, canvasHeight }: Props) {
+export function SettingsMenu({ canvasWidth, canvasHeight }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
 
-  const boards = useBoardStore((s) => s.boards)
   const board = useBoardStore((s) => s.getActiveBoard())
   const addItem = useBoardStore((s) => s.addItem)
-  const undo = useBoardStore((s) => s.undo)
-  const redo = useBoardStore((s) => s.redo)
-  const canUndo = useBoardStore((s) => s.canUndo)
-  const canRedo = useBoardStore((s) => s.canRedo)
-  const snapToGrid = useGridStore((s) => s.snapToGrid)
-  const toggleSnapToGrid = useGridStore((s) => s.toggleSnapToGrid)
-
   const theme = useThemeStore((s) => s.theme)
   const toggleTheme = useThemeStore((s) => s.toggleTheme)
-
-  const storageBytes = estimateStorageBytes(boards)
-  const hasExportBlocked = board?.items.some((i) => i.exportBlocked)
 
   useEffect(() => {
     if (!open) return
@@ -53,6 +45,7 @@ export function SettingsMenu({ onUrlImport, onExport, canvasWidth, canvasHeight 
     const vp = board?.viewport ?? { x: 0, y: 0, scale: 1 }
     addItem({
       src: dataUrl,
+      isGif: isGifFile(file) || isGifDataUrl(dataUrl),
       x: (cx - vp.x) / vp.scale - dims.width / 2,
       y: (cy - vp.y) / vp.scale - dims.height / 2,
       width: dims.width,
@@ -83,7 +76,18 @@ export function SettingsMenu({ onUrlImport, onExport, canvasWidth, canvasHeight 
         }}
       />
 
-      <div className={`${glassShell} p-1`}>
+      <div
+        className={`flex items-center ${glassShell} p-1 shadow-[0_18px_45px_-24px_rgba(15,23,42,0.55)] dark:shadow-[0_18px_45px_-24px_rgba(0,0,0,0.9)]`}
+      >
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className={iconBtn}
+          aria-label="Add image"
+          title="Add image"
+        >
+          <Plus size={20} />
+        </button>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -100,76 +104,12 @@ export function SettingsMenu({ onUrlImport, onExport, canvasWidth, canvasHeight 
         <div
           className={`absolute right-0 top-full z-50 mt-2 w-56 ${glassShell} p-2 shadow-lg`}
         >
-          <p className="px-3 pb-1 pt-1 text-[10px] font-medium uppercase tracking-wide text-neutral-400">
-            Appearance
-          </p>
           <button type="button" onClick={toggleTheme} className={menuItem}>
             <span>Theme</span>
             <span className="text-neutral-500 dark:text-neutral-400">
               {theme === 'light' ? 'Light' : 'Dark'}
             </span>
           </button>
-
-          <div className="my-2 h-px bg-black/[0.06] dark:bg-white/[0.08]" />
-
-          <p className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-neutral-400">
-            Canvas
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              fileRef.current?.click()
-              setOpen(false)
-            }}
-            className={menuItem}
-          >
-            Add image
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onUrlImport()
-              setOpen(false)
-            }}
-            className={menuItem}
-          >
-            Import from URL
-          </button>
-          <button type="button" onClick={undo} disabled={!canUndo()} className={menuItem}>
-            Undo
-          </button>
-          <button type="button" onClick={redo} disabled={!canRedo()} className={menuItem}>
-            Redo
-          </button>
-          <button type="button" onClick={toggleSnapToGrid} className={menuItem}>
-            <span>Snap to grid</span>
-            <span className="text-neutral-500 dark:text-neutral-400">
-              {snapToGrid ? 'On' : 'Off'}
-            </span>
-          </button>
-
-          <div className="my-2 h-px bg-black/[0.06] dark:bg-white/[0.08]" />
-
-          <p className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-neutral-400">
-            Export
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              onExport()
-              setOpen(false)
-            }}
-            className={menuItem}
-          >
-            Export PNG
-          </button>
-          {hasExportBlocked && (
-            <p className="px-3 py-1 text-[10px] text-neutral-500">Some images may block export</p>
-          )}
-
-          <p className="mt-2 px-3 text-[10px] text-neutral-400">
-            Storage · {formatBytes(storageBytes)}
-          </p>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Image, Group, Rect, Text } from 'react-konva'
 import Konva from 'konva'
 import { getNodeScreenRect, type LightboxRect } from '../lib/lightboxRect'
+import { isGifDataUrl, isGifUrl } from '../lib/image'
 import type { ImageItem } from '../types'
 import { LAYOUT_ANIM_DURATION, snapPoint } from '../lib/grid'
 import { useBoardStore } from '../store/boardStore'
@@ -229,11 +230,13 @@ export function ImageNode({
   const completeLayoutAnimation = useBoardStore((s) => s.completeLayoutAnimation)
   const isDark = theme === 'dark'
   const image = useImageLoader(item.pending ? '' : item.src)
+  const isGifNode = item.isGif || isGifDataUrl(item.src) || isGifUrl(item.src)
 
   const [pos, setPos] = useState({ x: item.x, y: item.y })
   const animatingRef = useRef(false)
   const activeTweenGenRef = useRef(0)
   const groupDragRef = useRef<GroupDragState | null>(null)
+  const rootGroupRef = useRef<Konva.Group>(null)
 
   const isGroupDrag = selected && selectedIds.length > 1
 
@@ -394,6 +397,23 @@ export function ImageNode({
     completeLayoutAnimation,
   ])
 
+  useEffect(() => {
+    if (!isGifNode || item.pending || hideForLightbox || !image) return
+    const layer = rootGroupRef.current?.getLayer()
+    if (!layer) return
+
+    // Force regular redraws so animated GIF frames advance on canvas.
+    let rafId = 0
+    const tick = () => {
+      layer.batchDraw()
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+    }
+  }, [hideForLightbox, image, isGifNode, item.pending])
+
   const colors = item.colorPalette
   if (colors?.length) {
     const layoutAnimating = layoutAnimationPending > 0
@@ -401,6 +421,7 @@ export function ImageNode({
 
     return (
       <Group
+        ref={rootGroupRef}
         id={item.id}
         x={pos.x}
         y={pos.y}
@@ -481,6 +502,7 @@ export function ImageNode({
 
   return (
     <Group
+      ref={rootGroupRef}
       id={item.id}
       x={pos.x}
       y={pos.y}

@@ -36,6 +36,21 @@ function CloseIcon() {
   )
 }
 
+function hexLuminance(hex: string): number {
+  const h = hex.replace('#', '')
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h
+  const num = Number.parseInt(full, 16)
+  if (Number.isNaN(num)) return 127
+  const r = (num >> 16) & 255
+  const g = (num >> 8) & 255
+  const b = num & 255
+  return 0.299 * r + 0.587 * g + 0.114 * b
+}
+
+function swatchLabelColor(hex: string): string {
+  return hexLuminance(hex) > 150 ? '#000000' : '#FFFFFF'
+}
+
 function ColorSwatch({ hex, reveal }: { hex: string; reveal: boolean }) {
   const [copied, setCopied] = useState(false)
 
@@ -62,13 +77,20 @@ function ColorSwatch({ hex, reveal }: { hex: string; reveal: boolean }) {
     <button
       type="button"
       onClick={(e) => void copyHex(e)}
-      className={`size-14 shrink-0 cursor-pointer rounded-full border border-white/12 shadow-lg transition-transform duration-200 ease-out hover:scale-[1.01] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+      className={`relative h-14 w-full shrink-0 cursor-pointer rounded-xl border border-white/12 shadow-lg transition-transform duration-200 ease-out hover:scale-[1.01] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
         reveal ? 'lightbox-swatch-enter' : 'pointer-events-none scale-90 opacity-0'
       }`}
       style={{ backgroundColor: hex }}
       title={copied ? 'Copied!' : `Copy ${hex}`}
       aria-label={copied ? 'Copied to clipboard' : `Copy color ${hex}`}
-    />
+    >
+      <span
+        className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-medium tracking-wide"
+        style={{ color: swatchLabelColor(hex) }}
+      >
+        {hex}
+      </span>
+    </button>
   )
 }
 
@@ -264,7 +286,7 @@ export function ImageLightbox({
             ? Array.from({ length: PALETTE_COLORS }, (_, i) => (
                 <div
                   key={`loading-${i}`}
-                  className="size-14 shrink-0 animate-pulse rounded-full border border-white/10 bg-white/10"
+                  className="h-14 w-full shrink-0 animate-pulse rounded-xl border border-white/10 bg-white/10"
                 />
               ))
             : colors.map((hex, i) => (
